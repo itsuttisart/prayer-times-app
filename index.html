@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+
+  <title>أوقات الصلاة</title>   <link rel="icon" href="https://static.vecteezy.com/system/resources/thumbnails/010/870/934/small_2x/mosque-icon-design-silhouette-png.png">
+
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+  <style>
+    /* (CSS เดิมของคุณยังคงใช้ได้และไม่จำเป็นต้องเปลี่ยน) */
+    * { box-sizing: border-box; }
+    html, body { 
+      height: 100%; width: 100%; margin: 0; padding: 0; 
+      overflow-x: hidden; font-family: 'Prompt', sans-serif; 
+      text-align: center; background-color: #f4f4f4; 
+      transition: background-color 0.3s, color 0.3s; 
+    }
+    body.dark { background-color: #1c1c1c; color: #eee; }
+    h1 { background-color: #007bff; color: white; padding: 20px 0; margin: 0; font-size: 2.0em; }
+    h2 { margin: 10px 0 15px; font-size: 1.1em; }
+    .arabic { font-family: 'Noto Kufi Arabic', sans-serif; }
+    .controls { margin: 10px 0 20px; }
+    select, button { padding: 8px 12px; font-size: 1em; margin: 5px; border-radius: 6px; border: 1px solid #ccc; cursor: pointer; }
+    .prayer-time { 
+      background-color: white; border: 1px solid #ddd; border-radius: 10px; 
+      padding: 15px; margin: 10px auto; width: 95%; max-width: 400px; 
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); display: flex; 
+      align-items: center; justify-content: center; gap: 10px; 
+      font-size: 1.1em; transition: background-color 0.3s, color 0.3s; 
+    }
+    .prayer-time:hover { box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); }
+    .prayer-time.active { background-color: #d4edda !important; border-color: #28a745 !important; color: #155724 !important; }
+    body.dark .prayer-time { background-color: #333; border-color: #555; color: #eee; }
+    h5 { margin: 10px; font-weight: normal; color: #555; }
+    body.dark h5 { color: #ccc; }
+    .icon-subuh { color: #6f42c1; } 
+    .icon-syuruk { color: #fd7e14; }
+    .icon-zuhur { color: #ffc107; }
+    .icon-asar { color: #17a2b8; }
+    .icon-maghrib { color: #ff6b6b; }
+    .icon-isya { color: #343a40; }
+    body.dark .icon-isya { color: #87ceeb; }
+    .footer { margin-top: 20px; padding: 10px; font-size: 0.9em; }
+    .footer a { text-decoration: none; color: #ffc107; }
+    .loading-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(255, 255, 255, 0.8); display: flex;
+      justify-content: center; align-items: center; z-index: 1000;
+      font-size: 1.5em; color: #007bff;
+    }
+    body.dark .loading-overlay { background: rgba(0, 0, 0, 0.7); color: #eee; }
+  </style>
+</head>
+
+<body>
+  <div class="loading-overlay" id="loading-overlay">⏳ กำลังโหลดข้อมูลเวลาละหมาด...</div>
+
+  <h1 class="arabic">أوقات الصلاة</h1>
+
+  <h2 style="display: flex; justify-content: center; gap: 10px; align-items: center; flex-wrap: wrap;">
+    <span>📆 <span id="date">--</span></span>
+    <span id="clock">⏰: --:--:--</span>
+  </h2>
+
+  <div class="controls">
+    <label for="region">เลือกจังหวัด:</label>
+    <select id="region" onchange="adjustTimeNote()">
+      <option value="ยะลา" selected>ยะลา</option>
+      <option value="นครศรีธรรมราช">นครศรีธรรมราช / พัทลุง</option>
+      <option value="จะนะ">จะนะ / เทพา</option>
+      <option value="สตูล">สตูล</option>
+      <option value="ตรัง">ตรัง</option>
+      <option value="ปัตตานี">ปัตตานี</option>
+      <option value="นราธิวาส">นราธิวาส</option>
+      <option value="สุไหงโกลก">สุไหงโกลก</option>
+    </select>
+    <button onclick="toggleDarkMode()">🌙 Toggle</button>
+  </div>
+
+  <div class="prayer-time" id="subuh">
+    <span class="arabic">فجر</span>
+    <i class="fas fa-moon icon-subuh"></i>
+    <span class="time">--:--</span>
+  </div>
+
+  <div class="prayer-time" id="syuruk">
+    <span class="arabic">شروق</span>
+    <i class="fas fa-cloud-sun icon-syuruk"></i>
+    <span class="time">--:--</span>
+    <span class="error-msg"></span>
+  </div>
+
+  <div class="prayer-time" id="zuhur">
+    <span class="arabic">ظهر</span>
+    <i class="fas fa-sun icon-zuhur"></i>
+    <span class="time">--:--</span>
+  </div>
+
+  <div class="prayer-time" id="asar">
+    <span class="arabic">عصر</span>
+    <i class="fas fa-cloud icon-asar"></i>
+    <span class="time">--:--</span>
+  </div>
+
+  <div class="prayer-time" id="maghrib">
+    <span class="arabic">مغرب</span>
+    <i class="fas fa-cloud-sun icon-maghrib"></i>
+    <span class="time">--:--</span>
+  </div>
+
+  <div class="prayer-time" id="isya">
+    <span class="arabic">عشاء</span>
+    <i class="fas fa-moon icon-isya"></i>
+    <span class="time">--:--</span>
+  </div>
+
+  <h5 id="adjust-note">ตารางเวลานี้ใช้เฉพาะจังหวัดยะลา</h5>
+
+  <script>
+    // **[สำคัญมาก]** แทนที่ด้วย URL ของ Web App ที่คุณ Deploy
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxzi6l_hc1VoY_gVsWQ23YKJtRyB0eM9D9jdYpjuOWGttvP5sy5JTspbRdUMzt6J1iJ/exec';
+
+    // ตัวแปรสำหรับเก็บเวลาละหมาดที่ดึงมาจาก API (เวลาอ้างอิงของยะลา)
+    let basePrayerTimes = null;
+
+    function setDate() {
+      const today = new Date();
+      const options = { year: 'numeric', month: 'long', day: 'numeric' };
+      const dateStr = today.toLocaleDateString('th-TH', options);
+      document.getElementById('date').innerText = dateStr;
+    }
+
+    function toggleDarkMode() {
+      document.body.classList.toggle("dark");
+    }
+
+    /**
+     * ฟังก์ชันดึงเวลาละหมาดจาก Apps Script API
+     */
+    async function loadPrayerTimes() {
+      const loadingEl = document.getElementById('loading-overlay');
+      loadingEl.style.display = 'flex'; // แสดง Loading
+
+      const today = new Date();
+      // Format YYYY-MM-DD
+      const dateKey = today.toISOString().split('T')[0]; 
+      const apiUrl = `${APPS_SCRIPT_URL}?date=${dateKey}`;
+
+      try {
+        const response = await fetch(apiUrl);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+
+        if (data.error) {
+          throw new Error(data.error);
+        }
+        
+        basePrayerTimes = data; // เก็บข้อมูลเวลาละหมาด (ยะลา)
+
+        // โหลดเวลาลงในหน้าเว็บ
+        ['subuh', 'syuruk', 'zuhur', 'asar', 'maghrib', 'isya'].forEach(id => {
+          const timeSpan = document.querySelector(`#${id} .time`);
+          if (timeSpan) {
+            timeSpan.innerText = basePrayerTimes[id] || '--:--';
+            // เก็บค่าเดิมไว้สำหรับการปรับเวลาตามจังหวัด
+            timeSpan.setAttribute('data-original', basePrayerTimes[id] || '--:--');
+          }
+        });
+        
+        // เมื่อโหลดเสร็จแล้ว ให้ปรับเวลาตามจังหวัดที่เลือกและไฮไลต์
+        adjustTimeNote();
+        highlightCurrentPrayer();
+
+      } catch (error) {
+        console.error("Error loading prayer times:", error);
+        document.getElementById('syuruk').querySelector('.time').innerText = '--:--';
+        alert('ไม่สามารถดึงข้อมูลเวลาละหมาดได้: ' + error.message);
+      } finally {
+        loadingEl.style.display = 'none'; // ซ่อน Loading
+      }
+    }
+
+    // **ฟังก์ชัน adjustTimeNote และ adjustTimeByMinutes ยังคงใช้ได้ตามเดิม**
+    function adjustTimeNote() {
+      const region = document.getElementById('region').value;
+      const note = document.getElementById('adjust-note');
+
+      const offsets = {
+        'ยะลา': 0,
+        'นครศรีธรรมราช': 3,
+        'จะนะ': 1,
+        'สตูล': 2,
+        'ตรัง': 4,
+        'ปัตตานี': -2,
+        'นราธิวาส': -4,
+        'สุไหงโกลก': -5
+      };
+
+      const messages = {
+        'ยะลา': 'ตารางเวลานี้ใช้เฉพาะจังหวัดยะลา',
+        'นครศรีธรรมราช': 'ระบบจะเพิ่ม 3 นาที ที่นครศรีฯ / พัทลุง',
+        'จะนะ': 'ระบบจะเพิ่ม 1 นาที ที่จะนะ / เทพา',
+        'สตูล': 'ระบบจะเพิ่ม 2 นาที ที่สตูล',
+        'ตรัง': 'ระบบจะเพิ่ม 4 นาที ที่ตรัง',
+        'ปัตตานี': 'ระบบจะลบ 2 นาที ที่ปัตตานี',
+        'นราธิวาส': 'ระบบจะลบ 4 นาที ที่นราธิวาส',
+        'สุไหงโกลก': 'ระบบจะลบ 5 นาที ที่สุไหงโกลก'
+      };
+
+      note.innerText = messages[region] || '';
+
+      const offset = offsets[region] || 0;
+      const prayerIds = ['subuh', 'syuruk', 'zuhur', 'asar', 'maghrib', 'isya'];
+
+      prayerIds.forEach(id => {
+        const timeSpan = document.querySelector(`#${id} .time`);
+        if (timeSpan) {
+          const original = timeSpan.getAttribute('data-original');
+          if (original && basePrayerTimes) { // ตรวจสอบว่ามีข้อมูลพื้นฐานแล้ว
+            const adjusted = adjustTimeByMinutes(original, offset);
+            timeSpan.innerText = adjusted;
+          }
+        }
+      });
+
+      highlightCurrentPrayer();
+    }
+
+    function adjustTimeByMinutes(timeStr, offset) {
+      const [h, m] = timeStr.split(':').map(Number);
+      let minutes = h * 60 + m + offset;
+
+      // ปรับเวลาให้วนรอบ 24 ชั่วโมง
+      while (minutes < 0) minutes += 1440;
+      while (minutes >= 1440) minutes -= 1440;
+
+      const hh = String(Math.floor(minutes / 60)).padStart(2, '0');
+      const mm = String(minutes % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('th-TH', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+      document.getElementById('clock').innerText = '⏰: ' + timeStr;
+    }
+
+    function highlightCurrentPrayer() {
+      if (!basePrayerTimes) return; // ไม่ไฮไลต์ถ้ายังไม่มีข้อมูล
+
+      const prayerTimes = {
+        subuh: document.querySelector('#subuh .time').innerText,
+        syuruk: document.querySelector('#syuruk .time').innerText,
+        zuhur: document.querySelector('#zuhur .time').innerText,
+        asar: document.querySelector('#asar .time').innerText,
+        maghrib: document.querySelector('#maghrib .time').innerText,
+        isya: document.querySelector('#isya .time').innerText
+      };
+
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+      function timeToMinutes(t) {
+        const [h, m] = t.split(':').map(Number);
+        return h * 60 + m;
+      }
+
+      let current = null;
+      const keys = Object.keys(prayerTimes);
+      
+      for (let i = 0; i < keys.length; i++) {
+        const start = timeToMinutes(prayerTimes[keys[i]]);
+        const nextTime = i < keys.length - 1 ? prayerTimes[keys[i + 1]] : prayerTimes[keys[0]]; // วนกลับไป Subuh ของวันถัดไป
+        let end = timeToMinutes(nextTime);
+
+        // จัดการกรณีข้ามวัน (เช่น Isya ไป Subuh)
+        if (end <= start) {
+          end += 1440; // บวก 24 ชั่วโมง
+        }
+        
+        // ปรับ nowMinutes ให้ข้ามวันด้วยถ้าจำเป็น (สำหรับช่วง Isya ถึง Subuh ของวันถัดไป)
+        let checkMinutes = nowMinutes;
+        if (i === keys.length - 1 && nowMinutes < start) {
+          // ถ้าเป็นช่วง Isya และเวลาปัจจุบันเป็นของวันถัดไป (ก่อน Subuh)
+          checkMinutes += 1440; 
+        }
+
+        if (checkMinutes >= start && checkMinutes < end) {
+          current = keys[i];
+          break;
+        }
+      }
+
+      // ถ้าตอนนี้เป็นหลัง Isya และก่อน Subuh ของวันถัดไป
+      const subuhMinutes = timeToMinutes(prayerTimes.subuh);
+      const isyaMinutes = timeToMinutes(prayerTimes.isya);
+
+      if (nowMinutes >= isyaMinutes || nowMinutes < subuhMinutes) {
+        current = 'isya'; // ถือว่าช่วงนี้ยังเป็น Isya
+      }
+
+      keys.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("active");
+      });
+
+      if (current) {
+        const activeEl = document.getElementById(current);
+        if (activeEl) activeEl.classList.add("active");
+      }
+    }
+
+    // เริ่มทำงาน
+    setDate();
+    loadPrayerTimes(); // เปลี่ยนจากการใช้ตัวแปรคงที่เป็นการเรียก API
+    updateClock();
+    
+    // อัปเดตนาฬิกาและไฮไลต์ทุกวินาที
+    setInterval(() => {
+      updateClock();
+      highlightCurrentPrayer();
+    }, 1000);
+  </script>
+
+  <div class="footer">
+   copyright © 2025 : Cr. by <a href="https://web.facebook.com/Bosszarul/" target="_blank">Bosszarul</a>
+  </div>
+</body>
+</html>
